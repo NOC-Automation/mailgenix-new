@@ -1,28 +1,55 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
-VENV_PATH="/home/ubuntu/mailgenix/venv/bin/activate"
-ENV_PATH="/home/ubuntu/mailgenix/automation/.env.local"
-PROJECT_ROOT="/home/ubuntu/mailgenix/automation"
+PROJECT_ROOT="/home/ubuntu/santos/mailgenix-new/automation"
+VENV_PATH="/home/ubuntu/santos/mailgenix-new/venv/bin/activate"
+ENV_PATH="$PROJECT_ROOT/.env.local"
 
-source "$VENV_PATH"
+echo "Starting MailGenix..."
+
+if [[ ! -f "$VENV_PATH" ]]; then
+    echo "[ERROR] Python virtual environment tidak ditemukan:"
+    echo "$VENV_PATH"
+    exit 1
+fi
 
 if [[ ! -f "$ENV_PATH" ]]; then
-  echo "[WARN] .env tidak ditemukan. Membuat file baru di: $ENV_PATH"
-  touch "$ENV_PATH"
-  chmod 0644 "$ENV_PATH"
+    echo "[ERROR] .env.local tidak ditemukan:"
+    echo "$ENV_PATH"
+    exit 1
 fi
+
+source "$VENV_PATH"
 
 set -a
 source "$ENV_PATH"
 set +a
 
-# Sanity check (optional tapi sangat disarankan)
+if [[ -z "${DB_NAME:-}" ]]; then
+    echo "[ERROR] DB_NAME belum dikonfigurasi."
+    exit 1
+fi
+
+if [[ -z "${DB_USER:-}" ]]; then
+    echo "[ERROR] DB_USER belum dikonfigurasi."
+    exit 1
+fi
+
 if [[ -z "${DB_PASSWORD:-}" ]]; then
-  echo "[ERROR] DB_PASSWORD kosong. Cek isi .env.local"
-  exit 1
+    echo "[ERROR] DB_PASSWORD belum dikonfigurasi."
+    exit 1
+fi
+
+if [[ -z "${DB_HOST:-}" ]]; then
+    echo "[ERROR] DB_HOST belum dikonfigurasi."
+    exit 1
 fi
 
 cd "$PROJECT_ROOT"
-exec python3 manage.py runserver 0.0.0.0:8080
 
+echo "Database : $DB_NAME"
+echo "DB Host  : $DB_HOST"
+echo "Starting Django on port 8080..."
+
+exec python3 manage.py runserver 0.0.0.0:8080
